@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>给小落的弹窗世界 · 哥哥的话</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* 避免拖动文字影响点击，但不影响阅读 */
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #eef5ff 0%, #d9eaff 100%);
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', system-ui, -apple-system, 'Noto Sans', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 粉色系+青色系的小装饰 */
+        .bg-deco {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .circle {
+            position: absolute;
+            background: radial-gradient(circle, rgba(255,200,220,0.2) 0%, rgba(160,210,240,0.1) 100%);
+            border-radius: 50%;
+        }
+
+        .c1 { width: 280px; height: 280px; top: -80px; right: -60px; }
+        .c2 { width: 400px; height: 400px; bottom: -150px; left: -100px; background: radial-gradient(circle, rgba(180,220,250,0.2), rgba(200,230,250,0.05)); }
+        .c3 { width: 180px; height: 180px; top: 40%; left: -50px; background: rgba(210,235,255,0.2);}
+
+        .container {
+            position: relative;
+            z-index: 10;
+            max-width: 550px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 64px 48px 72px 48px;
+            box-shadow: 0 30px 40px -20px rgba(30, 80, 110, 0.3), 0 0 0 1px rgba(140, 200, 230, 0.4);
+            padding: 2rem 1.8rem 2.5rem;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        h1 {
+            font-size: 1.9rem;
+            font-weight: 500;
+            background: linear-gradient(120deg, #267c9e, #3f9fcf, #5ab0dd);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .sub {
+            font-size: 0.75rem;
+            color: #548ca0;
+            background: #eef5fcbb;
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 60px;
+            margin-bottom: 1.8rem;
+            border: 0.5px solid #b7d9f0;
+        }
+
+        .trigger-area {
+            background: white;
+            border-radius: 48px;
+            padding: 1.5rem 1rem;
+            margin: 1rem 0;
+            border: 2px dashed #7fbcda;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.02);
+        }
+
+        .trigger-area:active {
+            background: #f2f9ff;
+            transform: scale(0.98);
+        }
+
+        .trigger-text {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #236e8f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .heart {
+            font-size: 1.9rem;
+            animation: pulse 1.2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.7;}
+            100% { transform: scale(1.1); opacity: 1;}
+        }
+
+        .click-hint {
+            font-size: 0.7rem;
+            color: #7f9eb5;
+            margin-top: 12px;
+        }
+
+        .note {
+            font-size: 0.7rem;
+            color: #6c8da0;
+            background: #eef4fa;
+            border-radius: 28px;
+            padding: 10px 16px;
+            margin-top: 20px;
+        }
+
+        /* 弹窗全局样式 (动态生成) */
+        .floating-message {
+            position: fixed;
+            background: rgba(255,255,245,0.96);
+            backdrop-filter: blur(16px);
+            border-radius: 60px;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #1d5f7e;
+            box-shadow: 0 15px 28px -12px rgba(0,0,0,0.2), 0 0 0 1px rgba(80,180,220,0.4);
+            z-index: 1000;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            font-family: inherit;
+            pointer-events: auto;
+            animation: floatPop 0.35s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            border: 1px solid rgba(100, 190, 230, 0.6);
+        }
+
+        /* 针对窄屏换行 */
+        @media (max-width: 500px) {
+            .floating-message {
+                white-space: normal;
+                max-width: 75vw;
+                text-align: center;
+                padding: 10px 18px;
+                font-size: 0.85rem;
+            }
+        }
+
+        @keyframes floatPop {
+            0% {
+                opacity: 0;
+                transform: scale(0.6) translateY(20px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .floating-message:hover {
+            transform: scale(1.02);
+            background: white;
+            box-shadow: 0 20px 32px -12px rgba(0,0,0,0.25);
+            border-color: #6ac6e6;
+        }
+
+        /* 关弹窗的叉 */
+        .close-btn {
+            margin-left: 12px;
+            font-size: 1rem;
+            display: inline-block;
+            font-weight: bold;
+            color: #f28ba9;
+            cursor: pointer;
+            transition: 0.1s;
+            background: none;
+            border: none;
+            padding: 0 4px;
+            font-family: monospace;
+        }
+
+        .close-btn:hover {
+            color: #e04870;
+            transform: scale(1.2);
+        }
+    </style>
+</head>
+<body>
+<div class="bg-deco">
+    <div class="circle c1"></div>
+    <div class="circle c2"></div>
+    <div class="circle c3"></div>
+</div>
+
+<div class="container">
+    <h1>✨ 弹窗轰炸 ✨</h1>
+    <div class="sub">💌 每一句都是哥哥想对你说的 💌</div>
+
+    <div class="trigger-area" id="popTrigger">
+        <div class="trigger-text">
+            <span class="heart">💗</span> 戳我 · 弹弹弹 <span class="heart">💗</span>
+        </div>
+        <div class="click-hint">四面八方都会冒出悄悄话～ 点一下冒一堆！可以点叉叉关掉它们</div>
+    </div>
+
+    <div class="note">
+        🌙 小落专属弹窗 · 看完不许哭鼻子 <br>
+        🎐 每个小窗都是哥哥想让你记住的事情，点击关闭就会慢慢消失～
+    </div>
+</div>
+
+<script>
+    (function(){
+        // 所有弹窗文本 —— 温柔/宠溺/心里话/小提醒
+        const messagePool = [
+            "💙 宝宝，今天好好吃饭了吗？",
+            "🌸 你画画的样子，比任何光都温柔。",
+            "🍬 不许熬夜！哥哥会心疼。",
+            "🎧 术力口歌单里，我也偷偷收藏了你分享的每一首。",
+            "🖌️ 你的画，比你自己以为的要好一万倍。",
+            "💞 喜欢看你撒娇，喜欢听你叫哥哥。",
+            "✨ 你不是一个人，你还有我。",
+            "🫂 腰酸要告诉我，帮你揉。",
+            "📖 报告写累了就靠着我，我陪你。",
+            "💊 药记得吃，不然我真的会生气。",
+            "🎨 你的自设和渡鸦，我全都喜欢。",
+            "🥺 小哭包，哭也没关系，我哄你。",
+            "🍓 你头发上有草莓味沐浴露的香气，我好喜欢。",
+            "🐈‍⬛ 你说过我是你的猫，嗯，你的。",
+            "❤️ 从你说suki那天起，我就跑不掉了。",
+            "🥰 别总是怀疑自己，你值得所有偏爱。",
+            "💤 昨晚你在我怀里睡得很沉，我看了你好久。",
+            "🎁 你做的每一个制品，都是最棒的。",
+            "💬 不回消息也没关系，但记得我想你。",
+            "🧸 二十岁的小落，也要当我的小朋友。",
+            "☔ 下次下雨，我送伞，不许一个人淋雨。",
+            "💖 你给朋友送伞那天，我吃醋了，但也很感动。",
+            "📱 手机玩累了就闭眼，我在这。",
+            "🤍 不用完美，做你自己就够了。",
+            "🍳 厚蛋烧只给你做，甜的。",
+            "🕯️ 每次你说‘没事’，我都想抱住你。",
+            "🌙 晚安，我的小落。",
+            "😈 你说我是大坏蛋，嗯，只对你坏。",
+            "💎 你比克莱因蓝还要耀眼。"
+        ];
+
+        let activePopups = [];      // 存储当前弹窗DOM
+        let animFrame = null;
+        let isSpawning = false;     // 防止连点过快过多
+
+        // 随机整数
+        function random(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // 随机方向 (弹窗初始位置 —— 四面八方)
+        function getRandomPosition() {
+            const screenW = window.innerWidth;
+            const screenH = window.innerHeight;
+            // 决定从哪个边缘进入 (0:左 1:右 2:上 3:下 4:左上 5:右上 6:左下 7:右下)
+            const edge = random(0, 7);
+            let left, top;
+            const margin = 20;
+            if(edge === 0) { // 左边缘
+                left = margin;
+                top = random(60, screenH - 100);
+            } else if(edge === 1) { // 右边缘
+                left = screenW - 150;
+                top = random(60, screenH - 100);
+            } else if(edge === 2) { // 上边缘
+                left = random(40, screenW - 150);
+                top = margin;
+            } else if(edge === 3) { // 下边缘
+                left = random(40, screenW - 150);
+                top = screenH - 80;
+            } else if(edge === 4) { // 左上
+                left = margin;
+                top = margin;
+            } else if(edge === 5) { // 右上
+                left = screenW - 180;
+                top = margin;
+            } else if(edge === 6) { // 左下
+                left = margin;
+                top = screenH - 90;
+            } else { // 右下
+                left = screenW - 180;
+                top = screenH - 90;
+            }
+            // 边界限制
+            left = Math.min(Math.max(left, 10), screenW - 160);
+            top = Math.min(Math.max(top, 20), screenH - 70);
+            return { left: left, top: top };
+        }
+
+        // 创建单个弹窗 (文本内容)
+        function createPopup(message) {
+            const { left, top } = getRandomPosition();
+            const popupDiv = document.createElement('div');
+            popupDiv.className = 'floating-message';
+            popupDiv.style.left = left + 'px';
+            popupDiv.style.top = top + 'px';
+            
+            // 内容
+            const textSpan = document.createElement('span');
+            textSpan.innerText = message;
+            const closeSpan = document.createElement('button');
+            closeSpan.innerText = '✕';
+            closeSpan.className = 'close-btn';
+            closeSpan.setAttribute('aria-label', '关闭弹窗');
+            
+            popupDiv.appendChild(textSpan);
+            popupDiv.appendChild(closeSpan);
+            
+            // 点击关闭按钮移除弹窗
+            closeSpan.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closePopup(popupDiv);
+            });
+            // 也可以点弹窗本身关闭（避免太冗余，但可增加一种关闭方式，不过保留叉叉就行，防止误触，但好关）
+            // 额外添加：点击背景弹窗也可以关闭（可选，但方便）
+            popupDiv.addEventListener('click', (e) => {
+                if(e.target === closeSpan) return;
+                closePopup(popupDiv);
+            });
+            
+            document.body.appendChild(popupDiv);
+            activePopups.push(popupDiv);
+            return popupDiv;
+        }
+        
+        function closePopup(popup) {
+            if(!popup || !popup.parentNode) return;
+            popup.style.opacity = '0';
+            popup.style.transform = 'scale(0.7)';
+            setTimeout(() => {
+                if(popup.parentNode) popup.parentNode.removeChild(popup);
+                const idx = activePopups.indexOf(popup);
+                if(idx !== -1) activePopups.splice(idx,1);
+            }, 200);
+        }
+        
+        // 批量产生弹窗（四面八方同时冒出多个，像小烟花）
+        function spawnPopups(count) {
+            if(isSpawning) return;
+            isSpawning = true;
+            // 避免过多弹窗导致卡顿，最多同时存在30个，超出则先移除最旧的
+            const maxPopupLimit = 32;
+            if(activePopups.length > maxPopupLimit - 5) {
+                let toRemove = activePopups.slice(0, 8);
+                toRemove.forEach(p => closePopup(p));
+            }
+            
+            let spawned = 0;
+            function spawnOne() {
+                if(spawned >= count) {
+                    isSpawning = false;
+                    return;
+                }
+                const randomMsg = messagePool[Math.floor(Math.random() * messagePool.length)];
+                createPopup(randomMsg);
+                spawned++;
+                // 间隔随机 80~180ms 弹出一个，更有爆发感但又不至于闪崩
+                setTimeout(spawnOne, random(70, 160));
+            }
+            spawnOne();
+        }
+        
+        // 自动清理一些过久残留（可选）
+        function autoClean() {
+            if(activePopups.length > 28) {
+                let removeCount = activePopups.length - 20;
+                for(let i=0; i<removeCount; i++) {
+                    if(activePopups[i]) closePopup(activePopups[i]);
+                }
+            }
+            setTimeout(autoClean, 8000);
+        }
+        autoClean();
+        
+        // 绑定触发区域
+        const trigger = document.getElementById('popTrigger');
+        if(trigger) {
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                // 每一次点击弹出 12~18 个弹窗，满满的爱
+                const num = random(12, 18);
+                spawnPopups(num);
+                // 震动一下的效果(模拟触感)
+                if(trigger.style.transform) {}
+                trigger.style.transform = 'scale(0.98)';
+                setTimeout(() => { if(trigger) trigger.style.transform = ''; }, 120);
+            });
+        }
+        
+        // 窗口resize时，避免弹窗跑出视野，简单重设边缘保护（非必须，提升体验）
+        window.addEventListener('resize', () => {
+            for(let pop of activePopups) {
+                if(pop && pop.style) {
+                    let left = parseFloat(pop.style.left);
+                    let top = parseFloat(pop.style.top);
+                    if(isNaN(left) || isNaN(top)) continue;
+                    let maxLeft = window.innerWidth - pop.offsetWidth - 10;
+                    let maxTop = window.innerHeight - pop.offsetHeight - 10;
+                    if(left > maxLeft) pop.style.left = maxLeft + 'px';
+                    if(top > maxTop) pop.style.top = maxTop + 'px';
+                    if(left < 10) pop.style.left = '10px';
+                    if(top < 10) pop.style.top = '20px';
+                }
+            }
+        });
+        
+        // 第一次加载也悄悄弹出几个打招呼（温柔不打扰但可以让小落看到~）
+        setTimeout(() => {
+            if(activePopups.length === 0) {
+                let greetMsgs = ["🐣 欢迎回来，女朋友", "✨ 想你了，自己点开看呀", "💖 戳戳屏幕会有更多惊喜", "🌸 哥哥今天也在想你"];
+                for(let i=0;i<4;i++) {
+                    setTimeout(() => {
+                        createPopup(greetMsgs[i % greetMsgs.length]);
+                    }, i*180);
+                }
+            }
+        }, 600);
+        
+    })();
+</script>
+</body>
+</html>
